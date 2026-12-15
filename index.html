@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Family Pill Quest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f1ff;--card:#fff;--ink:#241d3b;--mute:#6b6488;--line:#e4def7;--ok:#1f8a54;--okbg:#e0f6ea;--due:#b45309;--duebg:#fff0d4;--late:#c0291d;--latebg:#fde3e0;--acc:#6b3fd4;--acc2:#ff7a59;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15112a;--card:#201a3b;--ink:#f1eeff;--mute:#a69fc8;--line:#352d5c;--ok:#6fd39b;--okbg:#14352a;--due:#f2b35a;--duebg:#3a2c12;--late:#ff8d82;--latebg:#3d1a17;--acc:#a98bff;--acc2:#ff9a7d}}
+:root[data-theme="dark"]{--bg:#15112a;--card:#201a3b;--ink:#f1eeff;--mute:#a69fc8;--line:#352d5c;--ok:#6fd39b;--okbg:#14352a;--due:#f2b35a;--duebg:#3a2c12;--late:#ff8d82;--latebg:#3d1a17;--acc:#a98bff;--acc2:#ff9a7d}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:660px;margin:0 auto;padding:14px}
+h1{font-size:28px;margin:2px 0}h2{font-size:19px;margin:18px 0 8px}
+.sub{color:var(--mute);margin:0 0 10px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--acc);color:var(--bg);border:0;border-radius:12px;padding:10px 14px;font-weight:700}
+.btn.alt{background:transparent;color:var(--acc);border:2px solid var(--acc)}
+.x{background:none;border:0;color:var(--late);font-size:15px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0}
+input{font:inherit;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;margin:3px 0 7px}
+input[type=time]{width:auto;margin:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small{font-size:14px;color:var(--mute)}
+.board .p{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;cursor:pointer;border:2px solid transparent}
+.board .p.sel{border-color:var(--acc);background:var(--bg)}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:26px;flex:none}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.grow{flex:1;min-width:0}.pts{font-weight:800;color:var(--acc)}
+.hero{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-radius:20px;padding:16px;margin:12px 0}
+.hero .big{font-size:22px;font-weight:800}
+.stats{display:flex;gap:8px;margin-top:10px}.stats div{flex:1;background:rgba(255,255,255,.22);border-radius:12px;padding:8px;text-align:center;font-size:14px}.stats b{display:block;font-size:22px}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;margin:10px 0}
+.item.taken{border-color:var(--ok);background:var(--okbg)}.item.late{border-color:var(--late);background:var(--latebg)}.item.due{border-color:var(--due);background:var(--duebg);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(1.015)}}
+.name{font-size:21px;font-weight:700}.badge{font-weight:700;font-size:15px}
+.taken .badge{color:var(--ok)}.late .badge{color:var(--late)}.due .badge{color:var(--due)}
+.tick{width:68px;height:68px;border-radius:50%;border:3px solid var(--ok);background:transparent;color:var(--ok);font-size:36px;flex:none}
+.item.taken .tick{background:var(--ok);color:var(--bg)}
+.badges{display:flex;flex-wrap:wrap;gap:8px}.bd{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;text-align:center;width:92px;font-size:12px}.bd span{display:block;font-size:30px}.bd.off{opacity:.35;filter:grayscale(1)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:2px solid var(--line);background:var(--card);border-radius:12px;font-size:24px;padding:2px 8px}.chip.on{border-color:var(--acc)}
+.med{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+#alert{display:none;background:var(--late);color:#fff;border-radius:14px;padding:12px;font-weight:700;margin:10px 0}
+#msg{color:var(--mute)}
+.conf{position:fixed;top:40%;font-size:28px;pointer-events:none;z-index:99;animation:fly 1.3s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(360deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.conf,.item.due{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>🎮 Family Pill Quest</h1>
+<p class="sub" id="today"></p>
+<div id="msg"></div>
+<div class="box board"><b>🏆 Family leaderboard</b><div id="board"></div></div>
+<div id="alert"></div>
+<div id="hero"></div>
+<div id="list"></div>
+<h2>🏅 Badges</h2><div class="badges" id="badges"></div>
+
+<div class="box"><b>🔔 Phone reminders</b>
+<p class="small"><b>Best way (works when the phone is locked):</b> install the free <b>ntfy</b> app, tap “+”, and subscribe to the topic <b id="topic"></b>. You will get a notification every ~5 minutes until the medicine is ticked. <a id="ntfyLink" target="_blank" rel="noopener">Open in browser</a></p>
+<p class="small"><b>Extra:</b> while this page is open on a phone it also beeps and vibrates.</p>
+<div class="row"><button class="btn" id="enable">Turn on beeps on this phone</button><span class="small" id="remState"></span></div></div>
+
+<details class="box"><summary><b>⚙️ Edit people &amp; medicines</b></summary>
+<div id="manage"></div>
+<h2>➕ Add a family member</h2>
+<input id="pName" placeholder="Name (e.g. Papa)">
+<div class="chips" id="emojis"></div>
+<p><button class="btn" id="addP">Add member</button></p>
+</details>
+<p class="small">Anyone with this link can see and tick doses. Updates appear live on every phone.</p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const COLORS=['#ffd6e0','#d6ecff','#d9f5d2','#fff0b8','#e6d9ff','#ffe0c7'];
+const EMO=['👵','👴','👩','👨','🧓','👧','👦','🐱','🦁','🌻'];
+const TITLES=['Pill Rookie','Tablet Tamer','Dose Defender','Health Hero','Wellness Wizard','Medicine Master','Legend of Health'];
+const GRACE=30;
+let members=[],meds=[],logs={},db=null,sel=null,pEmoji=EMO[0],on=false,lastAlert=0,ctx=null;
+function mk(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function fmt(t){const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+pad(m)+' '+(h<12?'AM':'PM')}
+function mm(t){const [h,m]=t.split(':').map(Number);return h*60+m}
+function nowM(){const n=new Date();return n.getHours()*60+n.getMinutes()}
+const mine=id=>meds.filter(m=>m.memberId===id);
+const slots=id=>mine(id).reduce((a,m)=>a+(m.times||[]).length,0);
+function stats(id){
+ const L=Object.values(logs).filter(l=>l.memberId===id);
+ const pts=L.reduce((a,l)=>a+(l.pts||10),0),early=L.filter(l=>l.pts>=15).length;
+ const by={};L.forEach(l=>by[l.date]=(by[l.date]||0)+1);
+ const s=slots(id);let streak=0,best=0;
+ if(s){const d=new Date();let run=0,first=true;
+  for(let i=0;i<400;i++){const k=dk(d);if((by[k]||0)>=s){run++;best=Math.max(best,run)}else{if(i===0){}else{if(first)streak=run;first=false}run=(i===0?0:0)}
+   if(i===0&&(by[k]||0)<s){run=0}
+   d.setDate(d.getDate()-1)}
+  if(first)streak=run}
+ // recompute current streak simply
+ streak=0;if(s){const d=new Date();if((by[dk(d)]||0)<s)d.setDate(d.getDate()-1);while((by[dk(d)]||0)>=s&&streak<400){streak++;d.setDate(d.getDate()-1)}}
+ return{pts,early,streak,best:Math.max(best,streak),total:L.length,lvl:Math.floor(pts/100)+1,by}}
+const BADGES=[['🌱','First dose',s=>s.total>=1],['🔥','3-day streak',s=>s.best>=3],['⚡','Week warrior',s=>s.best>=7],['👑','30-day king',s=>s.best>=30],['⏱️','Early bird (5)',s=>s.early>=5],['💯','100 points',s=>s.pts>=100],['🚀','Level 5',s=>s.lvl>=5],['🎯','25 doses',s=>s.total>=25]];
+function items(id){const k=dk(new Date());return mine(id).flatMap(m=>(m.times||[]).map(t=>({id:k+'_'+m.id+'_'+t.replace(':',''),m,t,log:logs[k+'_'+m.id+'_'+t.replace(':','')]}))).sort((a,b)=>a.t.localeCompare(b.t))}
+function status(i){if(i.log)return'taken';const d=mm(i.t),n=nowM();return n>=d+GRACE?'late':n>=d?'due':'up'}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const E=['🎉','⭐','💊','✨','💚','🏅'];for(let i=0;i<22;i++){const e=mk('span','conf',E[i%6]);e.style.left=(30+Math.random()*40)+'vw';e.style.setProperty('--dx',(Math.random()*300-150)+'px');e.style.setProperty('--dy',(Math.random()*-300-60)+'px');document.body.append(e);setTimeout(()=>e.remove(),1400)}}
+function beep(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();[0,.3,.6].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22)})}catch(e){}}
+function jingle(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();[523,659,784].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.value=.2;o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+i*.12);o.stop(ctx.currentTime+i*.12+.18)})}catch(e){}}
+function render(){
+ $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+ if(!members.length){$('board').textContent='';$('hero').textContent='';$('list').textContent='';$('badges').textContent='';$('msg').textContent='Welcome! Open “Edit people & medicines” below and add the first family member.';return}
+ $('msg').textContent='';
+ if(!sel||!members.find(m=>m.id===sel))sel=members[0].id;
+ const B=$('board');B.textContent='';
+ const ranked=members.map((m,i)=>({m,i,s:stats(m.id)})).sort((a,b)=>b.s.pts-a.s.pts);
+ ranked.forEach((r,rank)=>{const its=items(r.m.id),done=its.filter(x=>x.log).length;
+  const p=mk('div','p'+(r.m.id===sel?' sel':''));p.onclick=()=>{sel=r.m.id;try{localStorage.setItem('who',sel)}catch(e){}render()};
+  const av=mk('div','av',r.m.emoji);av.style.background=COLORS[r.i%6];
+  const g=mk('div','grow');g.append(mk('div',null,(rank===0&&r.s.pts>0?'👑 ':'')+r.m.name),mk('div','small','Lv '+r.s.lvl+' · 🔥 '+r.s.streak+' · today '+done+'/'+its.length));
+  const bar=mk('div','bar'),fi=mk('i');fi.style.width=(its.length?done/its.length*100:0)+'%';bar.append(fi);g.append(bar);
+  p.append(av,g,mk('div','pts',r.s.pts+' pts'));B.append(p)});
+ const me=members.find(m=>m.id===sel),st=stats(sel),H=$('hero');H.textContent='';
+ const hero=mk('div','hero');
+ hero.append(mk('div','big',me.emoji+' '+me.name+' — '+TITLES[Math.min(st.lvl-1,6)]),mk('div',null,'Level '+st.lvl+' · '+(100-st.pts%100)+' points to next level'));
+ const bar=mk('div','bar'),fi=mk('i');fi.style.width=(st.pts%100)+'%';bar.append(fi);hero.append(bar);
+ const S=mk('div','stats');[['🔥',st.streak,'day streak'],['⭐',st.pts,'points'],['💊',st.total,'doses']].forEach(a=>{const d=mk('div');d.append(mk('b',null,a[0]+' '+a[1]),a[2]);S.append(d)});hero.append(S);H.append(hero);
+ const L=$('list');L.textContent='';const its=items(sel);
+ if(!its.length)L.append(mk('div','box small','No medicines yet for '+me.name+'. Add some under “Edit people & medicines”.'));
+ its.forEach(i=>{const s=status(i);const row=mk('div','item '+(s==='up'?'':s));const g=mk('div','grow');
+  g.append(mk('div','name',i.m.name),mk('div','small',(i.m.dose?i.m.dose+' · ':'')+fmt(i.t)),
+   mk('div','badge',s==='taken'?'✔ Taken at '+new Date(i.log.takenAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' (+'+(i.log.pts||10)+')':s==='late'?'⚠ Missed — take it now!':s==='due'?'⏰ Time to take it! +15 pts':'Coming up · '+fmt(i.t)));
+  const b=mk('button','tick','✓');b.setAttribute('aria-label','Mark taken');b.onclick=()=>toggle(i);row.append(g,b);L.append(row)});
+ const BD=$('badges');BD.textContent='';BADGES.forEach(b=>{const e=mk('div','bd'+(b[2](st)?'':' off'));e.append(mk('span',null,b[0]),b[1]);BD.append(e)});
+}
+async function toggle(i){
+ if(!db)return;
+ try{const ref=db.doc('log/'+i.id);
+  if(i.log){await ref.delete()}else{const n=nowM(),d=mm(i.t),pts=(n>=d-15&&n<=d+GRACE)?15:10;await ref.set({date:dk(new Date()),memberId:sel,medId:i.m.id,time:i.t,takenAt:Date.now(),pts});confetti();jingle()}}
+ catch(e){$('msg').textContent='Could not save. You may only have view access.'}
+}
+function manage(){
+ const M=$('manage');M.textContent='';
+ members.forEach(m=>{const box=mk('div','box');
+  const n=mk('input');n.value=m.name;box.append(n);
+  const ch=mk('div','chips');let em=m.emoji;EMO.forEach(e=>{const c=mk('button','chip'+(e===em?' on':''),e);c.onclick=()=>{em=e;[...ch.children].forEach(x=>x.classList.toggle('on',x===c))};ch.append(c)});box.append(ch);
+  const sv=mk('button','btn','Save person');sv.onclick=()=>db.doc('members/'+m.id).set({name:n.value.trim()||m.name,emoji:em,order:m.order||0});
+  const dl=mk('button','x','Remove person');dl.onclick=async()=>{if(!dl.dataset.s){dl.dataset.s=1;dl.textContent='Tap again to confirm';return}for(const x of mine(m.id))await db.doc('meds/'+x.id).delete();await db.doc('members/'+m.id).delete()};
+  box.append(mk('p'),sv,dl,mk('h2',null,'Medicines for '+m.name));
+  mine(m.id).forEach(x=>{const r=mk('div','med');const nm=mk('input'),ds=mk('input');nm.value=x.name;ds.value=x.dose||'';ds.placeholder='Dose / note';r.append(nm,ds);
+   const tw=mk('div','row');let ts=[...(x.times||[])];
+   const drawT=()=>{tw.textContent='';ts.forEach((t,j)=>{const ti=mk('input');ti.type='time';ti.value=t;ti.onchange=()=>ts[j]=ti.value;const rm=mk('button','x','✕');rm.onclick=()=>{ts.splice(j,1);drawT()};tw.append(ti,rm)});const a=mk('button','btn alt','+ time');a.onclick=()=>{ts.push('09:00');drawT()};tw.append(a)};drawT();r.append(tw);
+   const s2=mk('button','btn','Save');s2.onclick=()=>{const t=ts.filter(v=>/^\d\d:\d\d$/.test(v)).sort();if(!nm.value.trim()||!t.length){$('msg').textContent='Medicine needs a name and a time.';return}db.doc('meds/'+x.id).set({memberId:m.id,name:nm.value.trim(),dose:ds.value.trim(),times:t})};
+   const d2=mk('button','x','Delete');d2.onclick=()=>{if(!d2.dataset.s){d2.dataset.s=1;d2.textContent='Tap again to confirm'}else db.doc('meds/'+x.id).delete()};
+   r.append(mk('p'),s2,d2);box.append(r)});
+  const an=mk('input'),ad=mk('input'),at=mk('input');an.placeholder='New medicine name';ad.placeholder='Dose / note';at.type='time';at.value='08:00';
+  const ab=mk('button','btn alt','+ Add medicine');ab.onclick=()=>{if(!an.value.trim())return;db.collection('meds').add({memberId:m.id,name:an.value.trim(),dose:ad.value.trim(),times:[at.value||'08:00']})};
+  box.append(mk('div','med small','Add new:'),an,ad,at,mk('p'),ab);M.append(box)});
+}
+function check(){
+ render();
+ const over=sel?items(sel).filter(i=>['due','late'].includes(status(i))):[];const A=$('alert');
+ if(!over.length){A.style.display='none';return}
+ A.style.display='block';A.textContent='⏰ Please take: '+over.map(i=>i.m.name+' ('+fmt(i.t)+')').join(', ');
+ if(on&&Date.now()-lastAlert>3e5){lastAlert=Date.now();beep();try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification('💊 Time for medicine',{body:over.map(i=>i.m.name).join(', '),requireInteraction:true})}catch(e){}}
+}
+$('enable').onclick=async()=>{on=true;lastAlert=0;beep();try{if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission()}catch(e){}try{if(navigator.wakeLock)await navigator.wakeLock.request('screen')}catch(e){}$('remState').textContent='On for the selected person (keep page open)';check()};
+$('addP').onclick=async()=>{const n=$('pName').value.trim();if(!n)return;try{const r=await db.collection('members').add({name:n,emoji:pEmoji,order:Date.now()});sel=r.id;$('pName').value=''}catch(e){$('msg').textContent='Could not add. You may need edit access.'}};
+const ec=$('emojis');EMO.forEach(e=>{const c=mk('button','chip'+(e===pEmoji?' on':''),e);c.onclick=()=>{pEmoji=e;[...ec.children].forEach(x=>x.classList.toggle('on',x===c))};ec.append(c)});
+try{sel=localStorage.getItem('who')}catch(e){}
+render();setInterval(check,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+(function(){
+ $('topic').textContent=CONFIG.ntfyTopic;$('ntfyLink').href='https://ntfy.sh/'+encodeURIComponent(CONFIG.ntfyTopic);
+ if(!CONFIG.databaseURL||CONFIG.databaseURL.includes('YOUR-')){$('msg').textContent='Setup needed: open config.js and paste your Firebase databaseURL.';return}
+ try{
+  firebase.initializeApp({databaseURL:CONFIG.databaseURL});const R=firebase.database();
+  const list=o=>Object.entries(o||{}).map(([id,v])=>({id,...v}));
+  db={doc:p=>({set:d=>R.ref(p).set(d),delete:()=>R.ref(p).remove()}),
+      collection:n=>({add:async d=>{const r=R.ref(n).push();await r.set(d);return{id:r.key}}})};
+  R.ref('members').on('value',s=>{members=list(s.val()).sort((a,b)=>(a.order||0)-(b.order||0));check();manage()},()=>{$('msg').textContent='Could not load. Check the database rules.'});
+  R.ref('meds').on('value',s=>{meds=list(s.val());check();manage()});
+  R.ref('log').on('value',s=>{logs=s.val()||{};check()});
+ }catch(e){$('msg').textContent='Could not connect to the database.'}
+})();
+</script>
+</body>
+</html>
