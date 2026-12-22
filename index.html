@@ -66,6 +66,7 @@ details.sub2{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}d
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--ok);color:#fff;font-weight:700;padding:12px 20px;border-radius:30px;opacity:0;transition:.3s;z-index:60;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}#toast.err{background:var(--bad)}
 #msg{color:var(--mute);margin:8px 0}
+.datenav{display:flex;gap:8px;align-items:center;margin:4px 0}.datenav input{flex:1;min-width:0}.datenav .btn{padding:10px 14px}.datenav .btn:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -74,8 +75,9 @@ details.sub2{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}d
 <nav class="tabs"><button id="tT" class="on">Today</button><button id="tM">Manage</button></nav></header>
 <div id="msg"></div>
 <section id="vT">
+ <div class="datenav"><button class="btn alt" id="prevD" aria-label="Previous day">◀</button><input type="date" id="pickD" aria-label="Choose date"><button class="btn alt" id="nextD" aria-label="Next day">▶</button><button class="btn" id="todayD">Today</button></div>
  <div id="attn"></div>
- <h2>Family today</h2><div class="people" id="people"></div>
+ <h2 id="famH">Family today</h2><div class="people" id="people"></div>
  <div id="sched"></div>
  <div class="card"><b>🔔 Phone reminders</b>
   <p class="small">Best (works when the phone is locked): install the free <b>ntfy</b> app, tap “+”, and subscribe to <b id="topic"></b>. <a id="ntfyLink" target="_blank" rel="noopener">Open in browser</a></p>
@@ -102,7 +104,7 @@ const TINTS=['#ffd9e2','#d4e9ff','#d6f3d0','#fff0bd','#e4dafd','#ffe1c9'];
 const EMO=['👵','👴','👩','👨','🧓','👧','👦','🐱','🦁','🌻'];
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const GRACE=30;
-let members=[],meds=[],logs={},db=null,sel=null,tab='today',on=false,lastAlert=0,ctx=null,pEmoji=EMO[0];
+let members=[],meds=[],logs={},db=null,sel=null,tab='today',on=false,viewDate=null,lastAlert=0,ctx=null,pEmoji=EMO[0];
 const openSet=new Set(),savedAt={};
 function mk(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function fmt(t){const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+pad(m)+' '+(h<12?'AM':'PM')}
@@ -130,7 +132,11 @@ function streak(id){const by={};Object.values(logs).forEach(l=>{if(l.memberId===
  const d=new Date();let n=0;
  for(let i=0;i<365;i++){const k=dk(d),s=slotsOn(id,k);if(s>0){if((by[k]||0)>=s)n++;else if(i>0)break}d.setDate(d.getDate()-1)}
  return n}
-function items(id){const k=dk(new Date());return mine(id).filter(m=>sched(m,k)).flatMap(m=>(m.times||[]).map(t=>{const key=k+'_'+m.id+'_'+t.replace(':','');return{id:key,m,t,log:logs[key]}})).sort((a,b)=>a.t.localeCompare(b.t))}
+function items(id,date){const k=date||dk(new Date());
+ const list=mine(id).filter(m=>sched(m,k)).flatMap(m=>(m.times||[]).map(t=>{const key=k+'_'+m.id+'_'+t.replace(':','');return{id:key,m,t,log:logs[key]}}));
+ /* past days: also show saved ticks whose medicine was later edited or deleted */
+ if(k<dk(new Date()))Object.entries(logs).forEach(([key,l])=>{if(l.memberId===id&&l.date===k&&!list.some(i=>i.id===key))list.push({id:key,m:meds.find(m=>m.id===l.medId)||{name:'Deleted medicine'},t:l.time,log:l})});
+ return list.sort((a,b)=>a.t.localeCompare(b.t))}
 function status(i){if(i.log)return'taken';const d=mm(i.t),n=nowM();return n>=d+GRACE?'late':n>=d?'due':'up'}
 const avatar=(p)=>{const a=mk('div','av',p.emoji);a.style.background=TINTS[Math.max(0,members.indexOf(p))%6];return a};
 function lateText(t){const l=nowM()-mm(t);if(l<=0)return'Due now';return l<60?l+' min late':Math.floor(l/60)+' h '+(l%60)+' min late'}
@@ -144,10 +150,35 @@ async function commit(key,title,text,ok,fn,msg,btn){
   if(btn){btn.disabled=false;btn.textContent='✓ Saved';btn.classList.add('done');setTimeout(()=>{btn.classList.remove('done');btn.textContent=btn.dataset.l||'Save'},2200)}return true}
  catch(e){toast('Could not save. Check your internet.','err');if(btn){btn.disabled=false;btn.textContent=btn.dataset.l||'Save'}return false}}
 /* ---------- TODAY view ---------- */
+function setDate(v){const t=dk(new Date());viewDate=v&&v<t?v:null;render()}
+function shiftDate(n){const [y,m,d]=(viewDate||dk(new Date())).split('-').map(Number);setDate(dk(new Date(y,m-1,d+n)))}
+function renderPast(k){
+ const day=fmtDate(k),A=$('attn');A.textContent='';
+ let total=0,taken=0;members.forEach(p=>{const its=items(p.id,k);total+=its.length;taken+=its.filter(x=>x.log).length});
+ const miss=total-taken,card=mk('div','card attn '+(miss?'bad':'good'));
+ card.append(mk('div','attn-h','📅 Viewing '+day),mk('div','small',!total?'No records for this date.':miss?miss+' of '+total+' doses not marked as taken.':'All '+total+' doses were taken.'));A.append(card);
+ const P=$('people');P.textContent='';
+ members.forEach(p=>{const its=items(p.id,k),done=its.filter(x=>x.log).length;
+  const c=mk('div','card pc'+(p.id===sel?' sel':''));c.onclick=()=>{sel=p.id;try{localStorage.setItem('who',sel)}catch(e){}render()};
+  const top=mk('div','row'),nm=mk('div','grow');nm.append(mk('b',null,p.name));top.append(avatar(p),nm);c.append(top);
+  const bar=mk('div','bar'),fi=mk('i');fi.style.width=(its.length?done/its.length*100:0)+'%';bar.append(fi);
+  c.append(bar,mk('div','small',its.length?done+' of '+its.length+' taken':'No records'));P.append(c)});
+ const me=members.find(m=>m.id===sel),S=$('sched');S.textContent='';
+ S.append(mk('h2',null,me.emoji+' '+me.name+'’s medicines on '+day));
+ const its=items(sel,k);if(!its.length)S.append(mk('div','card small','No records for this date.'));
+ its.forEach(i=>{const row=mk('div','item '+(i.log?'taken':'late')),g=mk('div','grow');
+  row.append(mk('div','time',fmt(i.t)));g.append(mk('div','name',i.m.name));if(i.m.dose)g.append(mk('div','small',i.m.dose));
+  g.append(mk('div','st',i.log?'✔ Taken at '+new Date(i.log.takenAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'✘ Not marked as taken'));
+  row.append(g);S.append(row)});
+}
 function render(){
+ const todayK=dk(new Date());
+ $('pickD').max=todayK;$('pickD').value=viewDate||todayK;$('nextD').disabled=!viewDate;$('todayD').disabled=!viewDate;
+ $('famH').textContent=viewDate?'Family on '+fmtDate(viewDate):'Family today';
  $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  if(!members.length){['attn','people','sched'].forEach(i=>$(i).textContent='');$('msg').textContent='Welcome! Open the Manage tab and add the first family member.';return}
  $('msg').textContent='';if(!sel||!members.find(m=>m.id===sel))sel=members[0].id;
+ if(viewDate){renderPast(viewDate);return}
  /* attention */
  const rows=[];members.forEach(p=>items(p.id).forEach(it=>{const s=status(it);if(s==='due'||s==='late')rows.push({p,it,s})}));
  rows.sort((a,b)=>a.it.t.localeCompare(b.it.t));
@@ -243,6 +274,7 @@ function check(){render();
 $('enable').onclick=async()=>{on=true;lastAlert=0;beep();try{if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission()}catch(e){}try{if(navigator.wakeLock)await navigator.wakeLock.request('screen')}catch(e){}$('remState').textContent='✓ Beeps are on (keep this page open)';check()};
 /* ---------- tabs & add member ---------- */
 function setTab(t){tab=t;$('vT').classList.toggle('hide',t!=='today');$('vM').classList.toggle('hide',t!=='manage');$('tT').classList.toggle('on',t==='today');$('tM').classList.toggle('on',t==='manage');window.scrollTo(0,0)}
+$('prevD').onclick=()=>shiftDate(-1);$('nextD').onclick=()=>shiftDate(1);$('todayD').onclick=()=>setDate(null);$('pickD').onchange=e=>setDate(e.target.value);
 $('tT').onclick=()=>setTab('today');$('tM').onclick=()=>setTab('manage');
 const ep0=emojiPick(pEmoji);$('emojis').replaceWith(ep0.el);
 $('addP').onclick=async()=>{const n=$('pName').value.trim();if(!n){toast('Please type a name','err');return}
