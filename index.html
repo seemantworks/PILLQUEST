@@ -67,6 +67,11 @@ details.sub2{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}d
 #toast.show{opacity:1;transform:translate(-50%,0)}#toast.err{background:var(--bad)}
 #msg{color:var(--mute);margin:8px 0}
 .datenav{display:flex;gap:8px;align-items:center;margin:4px 0}.datenav input{flex:1;min-width:0}.datenav .btn{padding:10px 14px}.datenav .btn:disabled{opacity:.4;cursor:default}
+.av{position:relative}.av.bday{margin-top:14px}
+.av.bday::before{content:"";position:absolute;top:-15px;left:50%;margin-left:-12px;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:23px solid #e83e8c;transform:rotate(12deg)}
+.av.bday::after{content:"★";position:absolute;top:-24px;left:calc(50% - 4px);color:#f5b301;font-size:15px}
+.spark{position:fixed;top:-30px;z-index:70;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.party{position:fixed;left:16px;right:16px;top:35%;z-index:71;pointer-events:none;background:linear-gradient(135deg,#e83e8c,#7b4dff);color:#fff;font-size:24px;font-weight:800;text-align:center;padding:22px;border-radius:22px}
 </style>
 </head>
 <body>
@@ -88,6 +93,7 @@ details.sub2{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}d
  <details class="card" id="addPD"><summary>➕ Add a family member</summary>
   <div class="f"><label>Name</label><input id="pName" placeholder="e.g. Papa"></div>
   <div class="f"><label>Picture</label><div class="chips" id="emojis"></div></div>
+  <div class="f"><label>Birthday (optional)</label><input type="date" id="pBday"></div>
   <button class="btn" id="addP">Add member</button></details>
 </section>
 </div>
@@ -138,7 +144,13 @@ function items(id,date){const k=date||dk(new Date());
  if(k<dk(new Date()))Object.entries(logs).forEach(([key,l])=>{if(l.memberId===id&&l.date===k&&!list.some(i=>i.id===key))list.push({id:key,m:meds.find(m=>m.id===l.medId)||{name:'Deleted medicine'},t:l.time,log:l})});
  return list.sort((a,b)=>a.t.localeCompare(b.t))}
 function status(i){if(i.log)return'taken';const d=mm(i.t),n=nowM();return n>=d+GRACE?'late':n>=d?'due':'up'}
-const avatar=(p)=>{const a=mk('div','av',p.emoji);a.style.background=TINTS[Math.max(0,members.indexOf(p))%6];return a};
+/* birthday is saved as MM-DD; 29 Feb is celebrated on 28 Feb in other years */
+function isBday(p){if(!p||!p.bday)return false;const n=new Date(),md=dk(n).slice(5);return p.bday===md||(p.bday==='02-29'&&md==='02-28'&&new Date(n.getFullYear(),1,29).getMonth()!==1)}
+function celebrate(p){
+ const add=(cls,text)=>{const e=mk('div',cls,text);document.body.append(e);return e};
+ for(let i=0;i<70;i++){const e=add('spark',['✨','🎉','🎊','⭐','🎈','💖'][i%6]);e.style.left=Math.random()*95+'vw';e.style.fontSize=14+Math.random()*20+'px';e.style.animationDuration=2+Math.random()*2+'s';e.style.animationDelay=Math.random()+'s';e.style.animationFillMode='both';setTimeout(()=>e.remove(),5500)}
+ const b=add('party','🎂 Happy Birthday, '+p.name+'! 🎉');setTimeout(()=>b.remove(),4000)}
+const avatar=(p)=>{const a=mk('div','av'+(isBday(p)?' bday':''),p.emoji);a.style.background=TINTS[Math.max(0,members.indexOf(p))%6];return a};
 function lateText(t){const l=nowM()-mm(t);if(l<=0)return'Due now';return l<60?l+' min late':Math.floor(l/60)+' h '+(l%60)+' min late'}
 /* ---------- feedback helpers ---------- */
 let tt;function toast(msg,type){const t=$('toast');t.textContent=msg;t.className='show'+(type==='err'?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',2600)}
@@ -214,7 +226,7 @@ async function toggle(i){
  if(!db)return;
  try{const ref=db.doc('log/'+i.id);
   if(i.log){if(!await ask('Undo this tick?',i.m.name+' at '+fmt(i.t)+' will be marked as not taken.','Yes, undo'))return;await ref.delete();toast('Tick removed')}
-  else{await ref.set({date:dk(new Date()),memberId:i.m.memberId,medId:i.m.id,time:i.t,takenAt:Date.now()});toast('✓ Marked as taken')}}
+  else{await ref.set({date:dk(new Date()),memberId:i.m.memberId,medId:i.m.id,time:i.t,takenAt:Date.now()});toast('✓ Marked as taken');const who=members.find(m=>m.id===i.m.memberId);if(isBday(who))celebrate(who)}}
  catch(e){toast('Could not save. Check your internet.','err')}}
 /* ---------- MANAGE view ---------- */
 function det(key,cls){const d=document.createElement('details');d.className=cls;d.open=openSet.has(key);d.addEventListener('toggle',()=>{d.open?openSet.add(key):openSet.delete(key)});return d}
@@ -256,9 +268,10 @@ function manage(){
  members.forEach(p=>{
   const d=det('p:'+p.id,'card');const sm=mk('summary');const g=mk('div','grow');g.append(mk('b',null,p.name),mk('div','small',mine(p.id).length+' medicine(s)'));sm.append(avatar(p),g);d.append(sm);
   const n=inp('Name',p.name),ep=emojiPick(p.emoji);
-  d.append(field('Name',n),field('Picture',ep.el));
-  const sv=mk('button','btn alt','Save name & picture');sv.dataset.l=sv.textContent;
-  sv.onclick=()=>{if(!n.value.trim()){toast('Please type a name','err');return}commit(null,'Save changes for '+p.name+'?','Name: '+n.value.trim(),'Yes, save',()=>db.doc('members/'+p.id).set({name:n.value.trim(),emoji:ep.get(),order:p.order||0}),'Changes saved',sv)};
+  const bd=mk('input');bd.type='date';bd.value=p.bday?'2000-'+p.bday:'';
+  d.append(field('Name',n),field('Picture',ep.el),field('Birthday (any year is fine)',bd));
+  const sv=mk('button','btn alt','Save details');sv.dataset.l=sv.textContent;
+  sv.onclick=()=>{if(!n.value.trim()){toast('Please type a name','err');return}commit(null,'Save changes for '+p.name+'?','Name: '+n.value.trim(),'Yes, save',()=>db.doc('members/'+p.id).set({name:n.value.trim(),emoji:ep.get(),order:p.order||0,bday:bd.value.slice(5)}),'Changes saved',sv)};
   d.append(sv,mk('h2',null,'Medicines'));
   mine(p.id).forEach(x=>{const dd=det('m:'+x.id,'sub2');const s2=mk('summary');s2.append(mk('span',null,x.name+' — '+freqText(x)+' · '+(x.times||[]).map(fmt).join(', ')));dd.append(s2,medForm(p,x));d.append(dd)});
   const da=det('a:'+p.id,'sub2');da.append(mk('summary',null,'➕ Add a medicine'),medForm(p,null));d.append(da);
@@ -279,8 +292,8 @@ $('tT').onclick=()=>setTab('today');$('tM').onclick=()=>setTab('manage');
 const ep0=emojiPick(pEmoji);$('emojis').replaceWith(ep0.el);
 $('addP').onclick=async()=>{const n=$('pName').value.trim();if(!n){toast('Please type a name','err');return}
  const b=$('addP');b.dataset.l='Add member';
- const ok=await commit(null,'Add '+n+'?','They will appear on the family page.','Yes, add',async()=>{const r=await db.collection('members').add({name:n,emoji:ep0.get(),order:Date.now()});sel=r.id},n+' added',b);
- if(ok)$('pName').value=''};
+ const ok=await commit(null,'Add '+n+'?','They will appear on the family page.','Yes, add',async()=>{const r=await db.collection('members').add({name:n,emoji:ep0.get(),order:Date.now(),bday:$('pBday').value.slice(5)});sel=r.id},n+' added',b);
+ if(ok){$('pName').value='';$('pBday').value=''}};
 try{sel=localStorage.getItem('who')}catch(e){}
 render();setInterval(check,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 (function(){
